@@ -1,0 +1,33 @@
+.t3-tools-shortcut {
+  position: fixed;
+  right: max(0.55rem, env(safe-area-inset-right));
+  top: 42%;
+  z-index: 30;
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid GrayText;
+  border-radius: 0.5rem;
+  background: Canvas;
+  color: CanvasText;
+  font: 500 0.75rem system-ui, -apple-system, sans-serif;
+  text-decoration: none;
+  color-scheme: light dark;
+  opacity: 0.88;
+  transition: opacity 0.15s ease;
+}
+
+.t3-tools-shortcut:hover {
+  opacity: 1;
+}
+
+.t3-tools-shortcut:focus-visible {
+  outline: 2px solid Highlight;
+}
+
+@media (max-width: 720px) {
+  .t3-tools-shortcut span {
+    display: none;
+  }
+}

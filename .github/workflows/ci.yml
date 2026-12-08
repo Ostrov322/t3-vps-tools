@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run JavaScript and React tests
+        run: npm test
+
+      - name: Run Python helper tests
+        run: npm run test:helper
+
+      - name: Build web and server
+        run: npm run build
+
+      - name: Syntax check deploy shell scripts
+        run: bash -n deploy/install.sh deploy/browser-vnc/t3-browser-vnc-start

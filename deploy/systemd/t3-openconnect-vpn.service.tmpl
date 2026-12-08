@@ -1,0 +1,18 @@
+# Optional systemd unit for OpenConnect tunnel managed by t3-vps-tools-helper.
+# Consumes root-only /run/t3-vps-vpn/auth.env generated after MFA authentication.
+
+[Unit]
+Description=OpenConnect VPN tunnel managed by T3 VPS Tools
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/t3-vps-tools/env
+EnvironmentFile=/run/t3-vps-vpn/auth.env
+ExecStart=/bin/sh -c 'printf "%s\n" "$COOKIE" | exec /usr/sbin/openconnect --protocol="${T3_VPN_PROTOCOL:-anyconnect}" --cookie-on-stdin --servercert="$FINGERPRINT" "$CONNECT_URL"'
+Restart=no
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

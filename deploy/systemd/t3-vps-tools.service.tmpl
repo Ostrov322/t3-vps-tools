@@ -1,0 +1,19 @@
+[Unit]
+Description=T3 VPS Tools Companion Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+Group=__GROUP__
+WorkingDirectory=__INSTALL_DIR__
+EnvironmentFile=/etc/t3-vps-tools/env
+ExecStart=/usr/bin/node __INSTALL_DIR__/dist/server/server/main.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

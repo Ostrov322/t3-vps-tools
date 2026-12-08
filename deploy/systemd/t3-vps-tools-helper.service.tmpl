@@ -1,0 +1,27 @@
+[Unit]
+Description=T3 VPS Tools Privileged Helper (/etc/hosts and optional VPN)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+EnvironmentFile=/etc/t3-vps-tools/env
+ExecStart=/usr/bin/python3 /usr/local/lib/t3-vps-tools/t3_tools_helper.py
+User=root
+Group=root
+UMask=0077
+RuntimeDirectory=t3-vps-tools t3-vps-vpn
+RuntimeDirectoryMode=0750
+StateDirectory=t3-vps-tools
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/etc /run/t3-vps-tools /run/t3-vps-vpn /var/lib/t3-vps-tools
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

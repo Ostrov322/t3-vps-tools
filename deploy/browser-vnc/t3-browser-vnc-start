@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TOOLS_HOME="${TOOLS_HOME:-${HOME:-/tmp}}"
+TOOLS_USER="${TOOLS_USER:-$(id -un)}"
+VNC_PORT="${VNC_PORT:-5910}"
+SCREEN_GEOMETRY="${SCREEN_GEOMETRY:-1440x900x24}"
+BROWSER_BIN="${BROWSER_BIN:-}"
+
+export HOME="$TOOLS_HOME"
+
+if [ -z "$BROWSER_BIN" ]; then
+  for candidate in /usr/bin/firefox-esr /usr/bin/firefox /usr/bin/chromium /usr/bin/chromium-browser; do
+    if [ -x "$candidate" ]; then
+      BROWSER_BIN="$candidate"
+      break
+    fi
+  done
+fi
+
+if [ -z "$BROWSER_BIN" ]; then
+  echo "No supported browser binary found (firefox-esr, firefox, chromium)." >&2
+  exit 1
+fi
+
+launch_browser() {
+  local display="$1"
+  local auth_file="${2:-}"
+  if ! pgrep -u "$TOOLS_USER" -f "$(basename "$BROWSER_BIN")" >/dev/null 2>&1; then
+    if [ -n "$auth_file" ]; then
+      DISPLAY="$display" XAUTHORITY="$auth_file" nohup "$BROWSER_BIN" >/dev/null 2>&1 &
+    else
+      DISPLAY="$display" nohup "$BROWSER_BIN" >/dev/null 2>&1 &
+    fi
+  fi
+}
+
+# Reuse existing desktop display (:10) if available (e.g., XRDP session)
+if [ -S /tmp/.X11-unix/X10 ] && [ -f "$HOME/.Xauthority" ] && DISPLAY=:10 XAUTHORITY="$HOME/.Xauthority" xrandr >/dev/null 2>&1; then
+  launch_browser ":10" "$HOME/.Xauthority"
+  exec /usr/bin/x11vnc -display :10 -auth "$HOME/.Xauthority" -listen 127.0.0.1 -rfbport "$VNC_PORT" -nopw -forever -shared -noxdamage -repeat -xkb
+fi
+
+XVFB_PID=""
+WM_PID=""
+cleanup() {
+  if [ -n "$WM_PID" ]; then
+    kill "$WM_PID" 2>/dev/null || true
+  fi
+  if [ -n "$XVFB_PID" ]; then
+    kill "$XVFB_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT INT TERM
+
+/usr/bin/Xvfb :11 -screen 0 "$SCREEN_GEOMETRY" -nolisten tcp +extension RANDR &
+XVFB_PID=$!
+
+ready=0
+for _ in $(seq 1 30); do
+  if [ -S /tmp/.X11-unix/X11 ] && DISPLAY=:11 xrandr >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 0.2
+done
+
+if [ "$ready" -ne 1 ]; then
+  echo "Xvfb :11 failed to become ready" >&2
+  exit 1
+fi
+
+export DISPLAY=:11
+/usr/bin/openbox &
+WM_PID=$!
+sleep 0.5
+
+launch_browser ":11"
+
+/usr/bin/x11vnc -display :11 -listen 127.0.0.1 -rfbport "$VNC_PORT" -nopw -forever -shared -noxdamage -repeat -xkb

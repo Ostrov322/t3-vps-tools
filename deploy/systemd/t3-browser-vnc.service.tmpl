@@ -1,0 +1,22 @@
+[Unit]
+Description=x11vnc server for T3 VPS Tools live browser
+After=network.target
+
+[Service]
+Type=simple
+User=__USER__
+Group=__GROUP__
+WorkingDirectory=__HOME__
+Environment=HOME=__HOME__
+Environment=TOOLS_HOME=__HOME__
+Environment=TOOLS_USER=__USER__
+Environment=VNC_PORT=5910
+Environment=SCREEN_GEOMETRY=1440x900x24
+ExecStart=/usr/local/sbin/t3-browser-vnc-start
+Restart=always
+RestartSec=3
+KillMode=control-group
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

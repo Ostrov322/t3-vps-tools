@@ -1,0 +1,17 @@
+[Unit]
+Description=noVNC WebSocket proxy for T3 VPS Tools live browser
+After=network.target t3-browser-vnc.service
+Wants=t3-browser-vnc.service
+
+[Service]
+Type=simple
+User=__USER__
+Group=__GROUP__
+ExecStart=/usr/bin/websockify --web=/usr/share/novnc 127.0.0.1:6080 127.0.0.1:5910
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

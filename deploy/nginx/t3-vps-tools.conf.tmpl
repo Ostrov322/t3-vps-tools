@@ -1,0 +1,101 @@
+# Nginx reverse-proxy template for T3 Code + T3 VPS Tools
+# Replace placeholders (__DOMAIN__, __T3_UPSTREAM__, __TOOLS_UPSTREAM__,
+# __NOVNC_UPSTREAM__, __TOOLS_STATIC_DIR__) or run deploy/install.sh.
+
+map $http_upgrade $t3_tools_upgrade_connection {
+    default upgrade;
+    '' close;
+}
+
+map $http_x_forwarded_proto $t3_tools_public_scheme {
+    default $scheme;
+    https https;
+}
+
+server {
+    listen 127.0.0.1:8080;
+    server_name __DOMAIN__;
+    absolute_redirect off;
+    client_max_body_size 50m;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-Proto $t3_tools_public_scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $t3_tools_upgrade_connection;
+    proxy_read_timeout 3600s;
+    proxy_buffering off;
+
+    location = /_t3_tools_auth {
+        internal;
+        proxy_pass http://__TOOLS_UPSTREAM__/tools/api/session;
+        proxy_http_version 1.1;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Host $http_host;
+        proxy_set_header Cookie $http_cookie;
+        proxy_set_header Upgrade "";
+        proxy_set_header Connection "";
+    }
+
+    location = /tools {
+        return 308 /tools/;
+    }
+
+    location = /tools/ {
+        rewrite ^ /tools/index.html last;
+    }
+
+    location = /tools/index.html {
+        internal;
+        default_type text/html;
+        alias __TOOLS_STATIC_DIR__/index.html;
+        add_header Cache-Control "no-store";
+    }
+
+    location ^~ /tools/assets/ {
+        alias __TOOLS_STATIC_DIR__/assets/;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    location = /tools/shortcut.css {
+        alias __TOOLS_STATIC_DIR__/shortcut.css;
+        add_header Cache-Control "public, max-age=3600";
+    }
+
+    location ^~ /tools/api/ {
+        proxy_pass http://__TOOLS_UPSTREAM__/tools/api/;
+    }
+
+    location = /tools/browser {
+        return 308 /tools/browser/;
+    }
+
+    location ^~ /tools/browser/ {
+        auth_request /_t3_tools_auth;
+        add_header Cache-Control "private, no-store" always;
+        proxy_pass http://__NOVNC_UPSTREAM__/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto $t3_tools_public_scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $t3_tools_upgrade_connection;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+    }
+
+    location /tools/ {
+        return 404;
+    }
+
+    # Proxy main T3 Code traffic and inject a lightweight floating Tools button
+    location / {
+        proxy_set_header Accept-Encoding "";
+        proxy_pass http://__T3_UPSTREAM__;
+        sub_filter_once on;
+        sub_filter '</body>' '<link rel="stylesheet" href="/tools/shortcut.css"><a class="t3-tools-shortcut" href="/tools/" aria-label="VPS Tools" title="Open VPS Tools">⚙ <span>Tools</span></a></body>';
+    }
+}
