@@ -13,6 +13,19 @@ It mounts alongside your existing T3 Code instance at `/tools/`, reuses your aut
 
 ---
 
+## Screenshots
+
+### 1-Click Corporate VPN & `/etc/hosts` Overview
+![VPN and /etc/hosts overview](docs/screenshots/vpn-hosts-overview.png)
+
+### Transactional `/etc/hosts` Diff Preview & Backup Rollback
+![Hosts diff preview and rollback](docs/screenshots/hosts-diff-preview.png)
+
+### Sandboxed Workspace File Browser & UTF-8 Preview
+![Sandboxed workspace file browser](docs/screenshots/file-browser.png)
+
+---
+
 ## Architecture
 
 ```mermaid
