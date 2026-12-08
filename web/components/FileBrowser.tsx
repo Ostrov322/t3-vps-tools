@@ -7,42 +7,41 @@ import { formatTemplate, useI18n } from '@/i18n';
 import { Button, Input } from './ui';
 
 function useWorkspaceResource<T>(
-  fetcher: ((signal: AbortSignal) => Promise<Response>) | null,
-  key: string,
+  url: string | undefined,
   refresh: number,
   expiredMsg: string,
   failedMsg: string,
 ) {
   const [result, setResult] = useState<{
-    key: string;
+    url: string;
     refresh: number;
     value?: T;
     error?: string;
   }>();
 
   useEffect(() => {
-    if (!fetcher) return;
+    if (!url) return;
     const abort = new AbortController();
-    void fetcher(abort.signal)
+    void fetch(url, { signal: abort.signal, cache: 'no-store' })
       .then(async (response) => {
         if (response.status === 401) throw new Error(expiredMsg);
         const body = (await response.json()) as T & { error?: string };
         if (!response.ok) throw new Error(body.error || failedMsg);
-        if (!abort.signal.aborted) setResult({ key, refresh, value: body });
+        if (!abort.signal.aborted) setResult({ url, refresh, value: body });
       })
       .catch((err: unknown) => {
         if (!abort.signal.aborted) {
           setResult({
-            key,
+            url,
             refresh,
             error: err instanceof Error ? err.message : failedMsg,
           });
         }
       });
     return () => abort.abort();
-  }, [key, refresh, fetcher, expiredMsg, failedMsg]);
+  }, [url, refresh, expiredMsg, failedMsg]);
 
-  return result && result.key === key && result.refresh === refresh ? result : undefined;
+  return result && result.url === url && result.refresh === refresh ? result : undefined;
 }
 
 export function FileBrowser({ rootLabel }: { rootLabel?: string }) {
@@ -54,15 +53,13 @@ export function FileBrowser({ rootLabel }: { rootLabel?: string }) {
 
   const currentDir = folders.join('/');
   const listing = useWorkspaceResource<WorkspaceDirectory>(
-    (signal) => toolsApi.filesBrowse(currentDir, signal),
-    `browse:${currentDir}`,
+    toolsApi.filesBrowseUrl(currentDir),
     revision,
     dict.files.sessionExpired,
     dict.files.loadFailed,
   );
   const preview = useWorkspaceResource<WorkspacePreview>(
-    selection ? (signal) => toolsApi.filesPreview(selection, signal) : null,
-    `preview:${selection ?? ''}`,
+    selection ? toolsApi.filesPreviewUrl(selection) : undefined,
     revision,
     dict.files.sessionExpired,
     dict.files.loadFailed,

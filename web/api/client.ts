@@ -39,6 +39,10 @@ export const toolsApi = {
   hostsPreview: (input: HostsEditInput) => postJson('/hosts/preview', input),
   hostsApply: (input: HostsEditInput) => postJson('/hosts/apply', input),
   hostsRollback: (input: HostsRollbackInput) => postJson('/hosts/rollback', input),
+  filesBrowseUrl: (relativePath: string) =>
+    `${API_BASE}/files/browse?${new URLSearchParams({ path: relativePath })}`,
+  filesPreviewUrl: (relativePath: string) =>
+    `${API_BASE}/files/preview?${new URLSearchParams({ path: relativePath })}`,
   filesBrowse: (relativePath: string, signal?: AbortSignal) =>
     getJson(`/files/browse?${new URLSearchParams({ path: relativePath })}`, signal),
   filesPreview: (relativePath: string, signal?: AbortSignal) =>
