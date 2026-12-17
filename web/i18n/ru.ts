@@ -95,6 +95,18 @@ export const ru: TranslationDict = {
     download: 'Скачать {{name}}',
     sessionExpired: 'Сессия закончилась. Откройте T3 Code и войдите снова.',
     loadFailed: 'Не удалось прочитать файлы.',
+    upload: {
+      dropPrompt: 'Перетащите файл сюда, чтобы загрузить в {{folder}}, или выберите файл',
+      rootFolder: 'корень проектов',
+      pickFile: 'Выбрать файл',
+      uploading: 'Загрузка {{name}}… {{percent}}% ({{loaded}} / {{total}})',
+      cancel: 'Отмена',
+      saved: 'Файл сохранён: {{path}}',
+      copyPath: 'Скопировать путь',
+      copied: 'Скопировано',
+      failed: 'Не удалось загрузить файл.',
+      leaveConfirm: 'Загрузка файла ещё не завершена. Всё равно покинуть страницу?',
+    },
   },
   browser: {
     title: 'Браузер VPS (Firefox)',

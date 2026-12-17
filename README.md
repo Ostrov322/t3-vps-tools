@@ -7,7 +7,7 @@ It mounts alongside your existing T3 Code instance at `/tools/`, reuses your aut
 | Module | What it does | Status |
 | --- | --- | --- |
 | **Live VPS Browser** | Embedded desktop browser (`Xvfb` + `openbox` + Firefox + `x11vnc` + `noVNC`) behind Nginx `auth_request` — ideal for OAuth logins, MFA portals, and manual checks alongside coding agents. | Enabled by default |
-| **Workspace File Browser** | Browse, filter, preview UTF-8 text files (up to 256 KiB), and download files from your VPS workspace directory. | Enabled by default |
+| **Workspace File Browser** | Browse, filter, preview UTF-8 text files (up to 256 KiB), download, and drag-and-drop upload files (4 MiB chunks up to 5 GiB, resumable chunk retries) in your VPS workspace directory. | Enabled by default |
 | **`/etc/hosts` Editor** | Table + Raw editor with inline validation, protected system entries, unified diff preview, atomic writes (`flock` + `fsync` + inode/hash verification), and 10-revision rollback. | Enabled by default |
 | **1-Click Corporate VPN** | Optional OpenConnect integration with MFA push support so coding agents on your VPS can access private work resources with a single click from the browser. | Optional (off by default) |
 
@@ -61,10 +61,10 @@ However, if you run coding agents on your VPS for work tasks that require tempor
 ## Security Model
 
 - **Session Reuse & Scope Check:** Every `/tools/api/*` request validates the caller's T3 Code cookie against `T3_UPSTREAM_URL/api/auth/session` and requires the `access:write` permission/scope.
-- **Same-Origin CSRF Protection:** All state-changing `POST` endpoints enforce strict `Origin` header validation against `T3_TOOLS_ORIGIN`.
+- **Same-Origin CSRF Protection:** All state-changing `POST`, `PUT`, and `DELETE` endpoints enforce strict `Origin` header validation against `T3_TOOLS_ORIGIN`.
 - **Loopback-Only Listeners:** The Node server (`127.0.0.1:3880`), `x11vnc` (`127.0.0.1:5910`), and `websockify/noVNC` (`127.0.0.1:6080`) bind strictly to loopback and are exposed only through Nginx + `auth_request`.
 - **Least-Privilege Broker:** Only `/etc/hosts` and optional OpenConnect operations cross into the stdlib-only Python root helper (`t3-vps-tools-helper.service`) over a `0660` Unix domain socket protected with `SO_PEERCRED` UID checks and systemd sandboxing (`ProtectHome=true`, `ProtectSystem=strict`, `NoNewPrivileges=true`). No general root shell is exposed.
-- **Symlink & TOCTOU Protection:** Both the workspace file browser (`O_NOFOLLOW` + `/proc/self/fd` `realpath` verification) and the `/etc/hosts` writer (`flock` + `fsync` + inode/SHA-256 verification before `os.replace`) guard against path escapes and concurrent external edits.
+- **Symlink, Disk & TOCTOU Protection:** The workspace browser and chunked uploader (`O_NOFOLLOW` + `/proc/self/fd` `realpath` verification, 1 GiB disk reserve check, non-overwriting atomic `link()` publishing), as well as the `/etc/hosts` writer (`flock` + `fsync` + inode/SHA-256 verification before `os.replace`), guard against path escapes, disk exhaustion, and concurrent overwrites.
 
 ---
 
@@ -83,7 +83,7 @@ Then open [http://127.0.0.1:3880/tools/](http://127.0.0.1:3880/tools/).
 You can test:
 - Adding/editing/previewing unified diffs and rolling back backups in `/etc/hosts`
 - Simulating 1-click VPN login (auto-approves after 1.2s), cancel, and disconnect
-- Browsing, filtering, previewing, and downloading sample files in the Workspace File Browser
+- Browsing, filtering, previewing, downloading, and uploading files in the Workspace File Browser
 - Switching between `EN / RU` and `Light / Dark` themes
 
 ---
@@ -146,6 +146,7 @@ See [.env.example](.env.example) for the complete annotated file.
 | `DEMO_MODE` | `false` | Enables loopback-only local demo with in-memory mocks |
 | `FILES_ENABLED` | `true` | Enables `/tools/api/files/*` and the Files tab |
 | `WORKSPACE_ROOT` | `$HOME/projects` | Directory exposed by the sandboxed workspace browser |
+| `UPLOAD_STAGING_DIR` | `$HOME/.cache/t3-vps-tools-uploads` | Same-filesystem staging directory for chunked uploads (avoids `/tmp` under systemd `PrivateTmp=true`) |
 | `BROWSER_ENABLED` | `true` | Enables the Live Browser (noVNC) tab |
 | `HOSTS_ENABLED` | `true` | Enables `/etc/hosts` editor endpoints |
 | `T3_TOOLS_SOCKET` | `/run/t3-vps-tools/helper.sock` | Unix domain socket path shared with the root helper |

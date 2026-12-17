@@ -93,6 +93,18 @@ export const en = {
     download: 'Download {{name}}',
     sessionExpired: 'Session expired. Open T3 Code and sign in again.',
     loadFailed: 'Unable to read workspace entries.',
+    upload: {
+      dropPrompt: 'Drag & drop a file here to upload into {{folder}}, or choose a file',
+      rootFolder: 'workspace root',
+      pickFile: 'Choose file',
+      uploading: 'Uploading {{name}}… {{percent}}% ({{loaded}} / {{total}})',
+      cancel: 'Cancel',
+      saved: 'Saved to {{path}}',
+      copyPath: 'Copy path',
+      copied: 'Copied',
+      failed: 'Upload failed.',
+      leaveConfirm: 'A file upload is still in progress. Leave anyway?',
+    },
   },
   browser: {
     title: 'Live VPS Browser (Firefox)',

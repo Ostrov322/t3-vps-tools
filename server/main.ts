@@ -40,9 +40,15 @@ async function main() {
   }
 
   let demoWorkspaceDir: string | null = null;
+  let demoStagingDir: string | null = null;
   if (config.demoMode && !process.env.WORKSPACE_ROOT?.trim()) {
     demoWorkspaceDir = await prepareDemoWorkspace();
     config.workspaceRoot = demoWorkspaceDir;
+    if (!process.env.UPLOAD_STAGING_DIR?.trim()) {
+      demoStagingDir = `${demoWorkspaceDir}-uploads`;
+      await fs.mkdir(demoStagingDir, { recursive: true });
+      config.uploadStagingDir = demoStagingDir;
+    }
   }
 
   const app = createApp(config);
@@ -55,6 +61,9 @@ async function main() {
     server.close();
     if (demoWorkspaceDir) {
       await fs.rm(demoWorkspaceDir, { recursive: true, force: true }).catch(() => {});
+    }
+    if (demoStagingDir) {
+      await fs.rm(demoStagingDir, { recursive: true, force: true }).catch(() => {});
     }
     process.exit(0);
   };

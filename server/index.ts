@@ -15,10 +15,12 @@ import {
   type ToolsService,
 } from './services/helperClient.js';
 import { createWorkspaceBrowser, type WorkspaceBrowser } from './services/workspaceBrowser.js';
+import { createWorkspaceUpload, type WorkspaceUpload } from './services/workspaceUpload.js';
 
 export type CreateAppOverrides = {
   toolsService?: ToolsService;
   workspaceBrowser?: WorkspaceBrowser;
+  workspaceUpload?: WorkspaceUpload;
   fetchImpl?: typeof fetch;
   webDistDir?: string;
 };
@@ -44,6 +46,9 @@ export function createApp(config: AppConfig, overrides: CreateAppOverrides = {})
       : createToolsService({ socketPath: config.socketPath }));
 
   const workspaceBrowser = overrides.workspaceBrowser ?? createWorkspaceBrowser(config.workspaceRoot);
+  const workspaceUpload =
+    overrides.workspaceUpload ??
+    createWorkspaceUpload(config.workspaceRoot, { stagingDir: config.uploadStagingDir });
   const t3Session = createT3SessionMiddleware(config, overrides.fetchImpl);
 
   app.use('/tools/api', express.json({ limit: '256kb' }));
@@ -80,7 +85,15 @@ export function createApp(config: AppConfig, overrides: CreateAppOverrides = {})
     res.json(capabilities);
   });
 
-  app.use('/tools/api/files', t3Session, createFilesRouter(workspaceBrowser, config.filesEnabled));
+  app.use(
+    '/tools/api/files',
+    t3Session,
+    createFilesRouter(workspaceBrowser, {
+      enabled: config.filesEnabled,
+      upload: workspaceUpload,
+      getToolsOrigin: () => config.toolsOrigin,
+    }),
+  );
   app.use(
     '/tools/api',
     t3Session,

@@ -4,6 +4,7 @@ import { ChevronRight, Download, FileText, Folder, RefreshCw } from 'lucide-reac
 import type { WorkspaceDirectory, WorkspacePreview } from '@shared/types';
 import { toolsApi } from '@/api/client';
 import { formatTemplate, useI18n } from '@/i18n';
+import { FileUpload } from './FileUpload';
 import { Button, Input } from './ui';
 
 function useWorkspaceResource<T>(
@@ -103,6 +104,8 @@ export function FileBrowser({ rootLabel }: { rootLabel?: string }) {
           {dict.common.refresh}
         </Button>
       </div>
+
+      <FileUpload folder={folders.join('/')} onSaved={() => setRevision((n) => n + 1)} />
 
       <Input
         className="my-3 sm:max-w-xs"

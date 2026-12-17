@@ -101,6 +101,27 @@ export type WorkspacePreview = {
   content: string;
 };
 
+export type WorkspaceUploadStartInput = {
+  folder: string;
+  name: string;
+  size: number;
+};
+
+export type WorkspaceUploadStartResult = {
+  id: string;
+  chunkSize: number;
+  offset: number;
+};
+
+export type WorkspaceUploadChunkResult = {
+  offset: number;
+};
+
+export type WorkspaceUploadFinishResult = {
+  path: string;
+  size: number;
+};
+
 export type ApiEnvelope<T> =
   | { success: true; data: T }
   | { success: false; error: { code: string; message: string; details?: unknown } };

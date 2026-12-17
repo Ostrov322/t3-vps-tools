@@ -27,39 +27,45 @@ export type WorkspaceBrowser = {
  * Opens files and directories safely inside `rootDir` by refusing symlinks
  * (`O_NOFOLLOW`) and verifying the opened descriptor's resolved path.
  */
-export function createWorkspaceBrowser(rootDir: string): WorkspaceBrowser {
-  async function openEntry(relative: string, directory = false) {
-    if (
-      path.isAbsolute(relative) ||
-      relative.includes('\0') ||
-      relative.split(/[/\\]/).includes('..')
-    ) {
-      throw browserError('Path must stay inside the workspace root.', 403);
-    }
-
-    const root = await realpath(rootDir);
-    const candidate = path.resolve(root, relative);
-    const handle = await open(
-      candidate,
-      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK | (directory ? constants.O_DIRECTORY : 0),
-    );
-    const descriptorPath = `/proc/self/fd/${handle.fd}`;
-
-    try {
-      const openedPath = await realpath(descriptorPath);
-      if (!isInside(root, openedPath)) {
-        throw browserError('Path escapes the workspace root.', 403);
-      }
-      const stats = await handle.stat();
-      if (directory ? !stats.isDirectory() : !stats.isFile()) {
-        throw browserError('Unsupported file type.', 400);
-      }
-      return { handle, descriptorPath, stats };
-    } catch (error) {
-      await handle.close();
-      throw error;
-    }
+export async function openWorkspaceEntry(rootDir: string, relative: string, directory = false) {
+  if (
+    path.isAbsolute(relative) ||
+    relative.includes('\0') ||
+    relative.split(/[/\\]/).includes('..')
+  ) {
+    throw browserError('Path must stay inside the workspace root.', 403);
   }
+
+  const root = await realpath(rootDir);
+  const candidate = path.resolve(root, relative);
+  const handle = await open(
+    candidate,
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK | (directory ? constants.O_DIRECTORY : 0),
+  );
+  const descriptorPath = `/proc/self/fd/${handle.fd}`;
+
+  try {
+    const openedPath = await realpath(descriptorPath);
+    if (!isInside(root, openedPath)) {
+      throw browserError('Path escapes the workspace root.', 403);
+    }
+    const stats = await handle.stat();
+    if (directory ? !stats.isDirectory() : !stats.isFile()) {
+      throw browserError('Unsupported file type.', 400);
+    }
+    return { handle, descriptorPath, stats, openedPath };
+  } catch (error) {
+    await handle.close();
+    throw error;
+  }
+}
+
+/**
+ * Creates a read-only workspace browser rooted at `rootDir`.
+ */
+export function createWorkspaceBrowser(rootDir: string): WorkspaceBrowser {
+  const openEntry = (relative: string, directory = false) =>
+    openWorkspaceEntry(rootDir, relative, directory);
 
   return {
     async list(relative: string): Promise<WorkspaceDirectory> {

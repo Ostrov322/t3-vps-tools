@@ -12,6 +12,7 @@ export type AppConfig = {
   socketPath: string;
   filesEnabled: boolean;
   workspaceRoot: string;
+  uploadStagingDir: string;
   browserEnabled: boolean;
   browserCheckUrl: string;
   browserEmbedUrl: string;
@@ -44,6 +45,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     socketPath: env.T3_TOOLS_SOCKET?.trim() || '/run/t3-vps-tools/helper.sock',
     filesEnabled: env.FILES_ENABLED !== 'false',
     workspaceRoot,
+    uploadStagingDir:
+      env.UPLOAD_STAGING_DIR?.trim() || path.join(os.homedir(), '.cache', 't3-vps-tools-uploads'),
     browserEnabled: env.BROWSER_ENABLED !== 'false',
     browserCheckUrl: env.BROWSER_CHECK_URL?.trim() || '/tools/browser/vnc.html',
     browserEmbedUrl:
