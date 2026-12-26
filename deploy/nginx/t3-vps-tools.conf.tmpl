@@ -61,7 +61,12 @@ server {
 
     location = /tools/shortcut.css {
         alias __TOOLS_STATIC_DIR__/shortcut.css;
-        add_header Cache-Control "public, max-age=3600";
+        add_header Cache-Control "no-cache";
+    }
+
+    location = /tools/shortcut.js {
+        alias __TOOLS_STATIC_DIR__/shortcut.js;
+        add_header Cache-Control "no-cache";
     }
 
     location ^~ /tools/api/ {
@@ -96,6 +101,6 @@ server {
         proxy_set_header Accept-Encoding "";
         proxy_pass http://__T3_UPSTREAM__;
         sub_filter_once on;
-        sub_filter '</body>' '<link rel="stylesheet" href="/tools/shortcut.css"><a class="t3-tools-shortcut" href="/tools/" aria-label="VPS Tools" title="Open VPS Tools">⚙ <span>Tools</span></a></body>';
+        sub_filter '</body>' '<link rel="stylesheet" href="/tools/shortcut.css?v=2"><a class="t3-tools-shortcut" href="/tools/" aria-label="VPS Tools" title="Open VPS Tools (drag to move)">⚙ <span>Tools</span></a><script src="/tools/shortcut.js?v=2"></script></body>';
     }
 }

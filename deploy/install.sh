@@ -115,6 +115,7 @@ cp -a "$REPO_DIR/dist/." "$INSTALL_DIR/dist/"
 cp -a "$REPO_DIR/package.json" "$INSTALL_DIR/"
 cp -a "$REPO_DIR/node_modules/." "$INSTALL_DIR/node_modules/"
 install -m 0644 "$SCRIPT_DIR/nginx/shortcut.css" "$INSTALL_DIR/dist/web/shortcut.css"
+install -m 0644 "$SCRIPT_DIR/nginx/shortcut.js" "$INSTALL_DIR/dist/web/shortcut.js"
 chown -R "$TARGET_USER:$TARGET_GROUP" "$INSTALL_DIR"
 
 if [ ! -f /etc/t3-vps-tools/env ]; then
